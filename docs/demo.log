@@ -1,0 +1,56 @@
+relay demo   db=demo.db (in a temporary directory)
+api          http://127.0.0.1:55406
+receiver     http://127.0.0.1:55403/flaky (fails twice) and http://127.0.0.1:55403/gone (410)
+
+1. register two subscribers through the API
+   ep_27c2cee932934f5494e4a615 -> /flaky   secret 1c070f74... (returned once)
+   ep_31604cbc58704ea497be0786  -> /gone    secret a98a7fa6...
+
+2. enqueue one event twice with the same idempotency key
+   first  -> event evt_2467292610824bfea19e77fd created=True targets=2
+   second -> event evt_2467292610824bfea19e77fd created=False targets=2
+   same event id: True; queue holds 2 deliveries
+
+3. drain the queue with a worker (real HTTP, real HMAC)
+   pass 1
+  receiver <- POST /gone attempt=1 sig=valid 42B -> 410
+  receiver <- POST /flaky attempt=1 sig=valid 42B -> 503
+delivery dlv_516681e09bc54dbcb230896f parked in DLQ after attempt 1 (HTTP 410: nope)
+   stats: pending=1 inflight=0 delivered=0 dead=1
+   pass 2
+  receiver <- POST /flaky attempt=2 sig=valid 42B -> 503
+   stats: pending=1 inflight=0 delivered=0 dead=1
+   pass 3
+   nothing due; waiting for the backoff window
+   stats: pending=1 inflight=0 delivered=0 dead=1
+   pass 4
+  receiver <- POST /flaky attempt=3 sig=valid 42B -> 200
+   stats: pending=0 inflight=0 delivered=1 dead=1
+
+4. inspect what happened
+   ep_27c2cee932934f5494e4a615: delivered attempts[#1->503, #2->503, #3->200]
+   ep_31604cbc58704ea497be0786: dead      attempts[#1->410]
+
+5. replay the dead delivery after the subscriber is fixed
+   replayed dlv_516681e09bc54dbcb230896f
+  receiver <- POST /gone attempt=1 sig=valid 42B -> 200
+   ep_27c2cee932934f5494e4a615: delivered
+   ep_31604cbc58704ea497be0786: delivered
+   history: #1->410, #1->200 (generation 1)
+
+6. Prometheus exposition
+   relay_deliveries{status="pending"} 0
+   relay_deliveries{status="inflight"} 0
+   relay_deliveries{status="delivered"} 2
+   relay_deliveries{status="dead"} 0
+   relay_deliveries_paused 0
+   relay_backlog 0
+   relay_backlog_oldest_pending_age_seconds 0.000
+   relay_attempts_total 5
+   relay_delivery_latency_seconds_sum 0.003
+   relay_delivery_latency_seconds_count 2
+
+7. summary
+   accepted by receiver: 2
+   signatures valid:     5/5
+   http attempts:        5 for 2 deliveries (retries after 503/410, not duplicate deliveries)

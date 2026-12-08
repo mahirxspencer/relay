@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relay"
+version = "0.1.0"
+description = "At-least-once webhook delivery with leased claims, idempotent enqueue and a dead-letter queue"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+relay = "relay.cli:main"
+
+[tool.setuptools]
+packages = ["relay"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The 50-worker drain is the loudest contention case, but it adds 5-13s to a
+# ~12s suite. Keep it out of the default run; CI runs it as its own step.
+addopts = "-m 'not slow'"
+markers = [
+    "slow: the 50-worker drain; run with `pytest -m slow`",
+]
