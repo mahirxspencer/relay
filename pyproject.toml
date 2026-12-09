@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "At-least-once webhook delivery with leased claims, idempotent enqueue and a dead-letter queue"
 readme = "README.md"
 requires-python = ">=3.11"
+classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
     "fastapi>=0.110",
     "uvicorn>=0.27",

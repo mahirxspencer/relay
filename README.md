@@ -1,5 +1,7 @@
 # Relay
 
+[![ci](https://github.com/mahirxspencer/relay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mahirxspencer/relay/actions/workflows/ci.yml)
+
 At-least-once webhook delivery: idempotent enqueue, leased claims with fencing,
 exponential backoff with jitter, a dead-letter queue, and HMAC-signed requests.
 
@@ -205,7 +207,7 @@ both against a real socket.
 
 ```bash
 pytest -q        # 78 of 79 tests, ~11s — the 50-worker drain is marked slow
-pytest -m slow   # the 50-worker drain on its own, 5–13s
+pytest -m slow   # the 50-worker drain on its own: 5–13s on Windows, 1–2s in CI
 ```
 
 What the suite actually pins down:
@@ -340,3 +342,7 @@ tests/          79 tests, including a real kill mid-request and a 50-worker drai
 scripts/        demo.py, load_test.py, bench_queue.py, receiver.py
 docs/           DESIGN.md, benchmarks.md, demo.log
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
