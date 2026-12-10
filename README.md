@@ -210,6 +210,10 @@ pytest -q        # 78 of 79 tests, ~11s — the 50-worker drain is marked slow
 pytest -m slow   # the 50-worker drain on its own: 5–13s on Windows, 1–2s in CI
 ```
 
+CI runs both commands on Python 3.11–3.14, against whatever the open ranges in
+`pyproject.toml` resolve to that day. That is the trade-off against a lock file:
+the suite proves the project works on current dependencies, not on one pinned set.
+
 What the suite actually pins down:
 
 - **Claim protocol** — two workers never get the same row; an expired lease is
@@ -345,16 +349,12 @@ docs/           DESIGN.md, benchmarks.md, demo.log
 
 ## Security
 
-Relay signs what it sends; it does not secure its own surface. Before you expose it:
-
-- Set `RELAY_API_TOKEN` — with it unset, `/v1/*` is open, and that is the default.
-- Keep it on loopback (`relay serve` binds `127.0.0.1`) or put a TLS proxy in
-  front: Relay speaks plain HTTP.
-- Protect `relay.db`. It holds endpoint secrets and event bodies in plaintext.
-- Do not let untrusted callers register endpoints. Relay will POST to any URL,
-  including `127.0.0.1` and `169.254.169.254`.
-
-Report a vulnerability through the [security policy](SECURITY.md), not a public issue.
+Relay signs what it sends; it does not secure its own surface. Set
+`RELAY_API_TOKEN` before the API can be reached from another host — unset, it
+leaves `/v1/*` open, and that is the default. The API speaks plain HTTP,
+`relay.db` holds endpoint secrets in plaintext, and Relay will POST to any URL you
+register, `127.0.0.1` included. [SECURITY.md](SECURITY.md) has the full list and
+the private reporting channel.
 
 ## License
 

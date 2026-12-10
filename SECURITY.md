@@ -2,8 +2,7 @@
 
 ## Supported versions
 
-`main` only. One author, no backport branches: fixes land on `main` and nowhere
-else.
+`main` only. The tag `v0.1.0` marks the current release; fixes land on `main`.
 
 ## Reporting a vulnerability
 
@@ -45,9 +44,3 @@ bounty.
 - **Give the token only to trusted callers.** One token, one tenant: whoever
   holds it can register endpoints, read deliveries, replay them and pause
   subscribers.
-
-## Not in scope
-
-Multi-tenancy, per-endpoint credentials, quotas and rate limits are out of scope
-for this version, as are denial-of-service attacks by a caller that already
-holds the token.
