@@ -343,6 +343,19 @@ scripts/        demo.py, load_test.py, bench_queue.py, receiver.py
 docs/           DESIGN.md, benchmarks.md, demo.log
 ```
 
+## Security
+
+Relay signs what it sends; it does not secure its own surface. Before you expose it:
+
+- Set `RELAY_API_TOKEN` — with it unset, `/v1/*` is open, and that is the default.
+- Keep it on loopback (`relay serve` binds `127.0.0.1`) or put a TLS proxy in
+  front: Relay speaks plain HTTP.
+- Protect `relay.db`. It holds endpoint secrets and event bodies in plaintext.
+- Do not let untrusted callers register endpoints. Relay will POST to any URL,
+  including `127.0.0.1` and `169.254.169.254`.
+
+Report a vulnerability through the [security policy](SECURITY.md), not a public issue.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
